@@ -20,6 +20,9 @@ import numpy as np  # noqa: E402
 import indicator  # noqa: E402
 
 FRAME = 1 / 60
+# GitHub's shared machines (they set CI) vary in speed from run to run, so the
+# drawing-time limits get extra room there. On a real PC they stay strict.
+SLACK = 3 if os.environ.get("CI") else 1
 
 
 def run(motion, start, seconds, level=0.0):
@@ -148,7 +151,7 @@ def test_it_renders_fast_enough_for_60fps():
     for i in range(20):
         indicator.render(f._replace(phase=i * 0.1), 2.0)
     ms = (time.perf_counter() - t0) / 20 * 1000
-    assert ms < 25, f"{ms:.1f} ms a frame at 200% scaling"
+    assert ms < 25 * SLACK, f"{ms:.1f} ms a frame at 200% scaling"
     print(f"PASS  a frame renders in {ms:.1f} ms at 200% scaling.")
 
 
@@ -194,7 +197,7 @@ def test_a_whole_opening_is_fast_at_200_percent():
             times.append((time.perf_counter() - t0) * 1000)
         times.sort()
         median = times[len(times) // 2]
-        assert median < budget[name], f"{name} frames take {median:.1f} ms (median) at 200%"
+        assert median < budget[name] * SLACK, f"{name} frames take {median:.1f} ms (median) at 200%"
         print(f"PASS  {name} frames take {median:.1f} ms (median) at 200% scaling.")
 
 

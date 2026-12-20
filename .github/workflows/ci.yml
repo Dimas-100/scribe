@@ -1,0 +1,33 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  # Branch protection requires this job by name: renaming it blocks every merge
+  # until the rule is updated, and an `if:` would let a skipped run count as passed.
+  checks:
+    runs-on: windows-latest   # Scribe is a Windows app and so are its tests
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      # Every tests/*_test.py except the four CLAUDE.md lists as interactive: they
+      # need a real microphone, keyboard or speech model. A new test runs by default.
+      - name: Run the tests
+        shell: bash
+        run: |
+          failed=""
+          for test in tests/*_test.py; do
+            case "$test" in
+              tests/mic_test.py|tests/hotkey_test.py|tests/typing_test.py|tests/whisper_test.py) continue ;;
+            esac
+            echo "=== $test"
+            python "$test" || failed="$failed $test"
+          done
+          if [ -n "$failed" ]; then echo "FAILED:$failed"; exit 1; fi

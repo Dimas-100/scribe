@@ -384,7 +384,9 @@ def test_rate_limit_pauses_for_retry_after(app):
     with mock.patch.object(app, "transcribe_cloud", side_effect=err):
         app.transcribe_audio(np.zeros(1600, dtype=np.float32))
     remaining = app.cloud_paused_until - app.time.monotonic()
-    assert 110 < remaining <= 120, remaining
+    # (+1e-6: Windows' clock ticks every ~15 ms, so "now" can be the same
+    # instant the pause was set - and the sum rounds a hair over.)
+    assert 110 < remaining <= 120 + 1e-6, remaining
     msgs = [c.args[0] for c in app.tray_icon.notify.call_args_list]
     assert any("2 minutes" in m for m in msgs), msgs
     print("PASS  a 429 pauses the cloud for Groq's retry-after and says how long.")
