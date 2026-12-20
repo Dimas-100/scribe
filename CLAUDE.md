@@ -115,8 +115,8 @@ overflows, level) in the data folder - to check a bad transcript against
 what the mic really delivered (e.g. run it through local Whisper). Voice
 recordings: delete them when done.
 
-`requirements.txt` pins every dependency with `~=`; bump versions on purpose
-after re-running the tests.
+`requirements.txt` pins every dependency with `~=` (pywin32, used only by
+`install_shortcut.py`, with `>=`); bump versions on purpose after re-running the tests.
 
 ## Architecture
 
@@ -164,9 +164,9 @@ name and bypasses it). Small shared modules sit under both processes:
   refresh, and cheap change signals (Core Audio default-mic id via ctypes COM,
   waveIn device count). `raw_twin()` / `raw_settings()`: `app.make_stream()`
   opens the chosen mic through its WASAPI entry in RAW mode first - a
-  laptop's own noise suppression (Dolby, on a Lenovo) chopped speech so
-  badly ElevenLabs heard "Microbox, near to everything" for a whole sentence
-  it got word for word in raw - and the usual way when raw isn't offered.
+  laptop's own noise suppression can chop speech so badly that the cloud
+  service mishears whole sentences it gets word for word in raw - and the
+  usual way when raw isn't offered.
   Raw audio can be very quiet, so long-take pauses are judged per take
   (`elevenlabs_stream.quiet_threshold`, in dB between the take's own quiet
   and loud levels), never by a fixed level.
@@ -182,7 +182,7 @@ name and bypasses it). Small shared modules sit under both processes:
   `cancel()`; failures raise `StreamError(kind)` (auth, quota, busy, terms,
   network, timeout, server, broken). Long takes are committed in pieces
   (after 20 s at a 0.3 s pause, at 30 s regardless): ElevenLabs' own commit
-  at ~36 s returns text with most of the take missing (seen live), and
+  at ~36 s returns text with most of the take missing, and
   `finish()` waits until every commit sent has been answered; a last tail
   under 0.3 s is padded with silence (ElevenLabs refuses a smaller commit
   and hangs up). Also `keyterms()` (Dictionary terms,
@@ -201,17 +201,17 @@ name and bypasses it). Small shared modules sit under both processes:
   lines, cut-off answers, wild length changes, INVENTED words (a real word
   the speaker never said - joining words, numbers, Dictionary terms, what a
   spoken shortcut stands for ("dunno" -> "don't know") and other forms of a
-  said word ("loaded"/"loading", not "contact"/"contract") don't count; seen
-  live: "extremely" -> "extremely slowly"), a changed yes/no (negations are
+  said word ("loaded"/"loading", not "contact"/"contract") don't count; e.g.
+  "extremely" -> "extremely slowly" is refused), a changed yes/no (negations are
   COUNTED: none may be added - "approved" -> "not approved", "can" ->
   "can't" - light may drop none, full may not drop them all; the "no" of
   "no wait" doesn't count), a lost number (in full style a number said
   before "no wait" / "I mean" / "scratch that" may go - never after, and
   "actually"/"sorry" are not corrections) or a lost Dictionary term (only
   when said as that term: "Will" not "will", "New York" not "new"), and -
-  light style - more than 1 + 10% of the speaker's words dropped (on the
-  developer's real history ~10% of full-style polishes are refused, all long
-  rewrites that add words); `should_polish()` skips
+  light style - more than 1 + 10% of the speaker's words dropped (the
+  refusals fall mostly on long full-style rewrites that add words);
+  `should_polish()` skips
   takes of 3 words or fewer. No app state. In app.py, `_warm_polish()`
   opens Groq in the background at start and after a settings reload (the
   first polish shouldn't pay for `import groq` + a TLS handshake); a retired
