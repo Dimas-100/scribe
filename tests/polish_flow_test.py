@@ -334,9 +334,12 @@ def test_tests_never_reach_the_network(app):
     import groq
     app.GROQ_API_KEY = "gsk_fake_for_the_guard"
     app._groq_client = None
+    # Built before the clock starts: the first client also imports groq, which
+    # alone can take a second on a busy PC. Only the blocked call is timed.
+    client = app._get_groq_client()
     t0 = time.monotonic()
     try:
-        app._get_groq_client().models.list()
+        client.models.list()
     except groq.APIConnectionError:
         pass                                   # blocked by the harness
     else:
